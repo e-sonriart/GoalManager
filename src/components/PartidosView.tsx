@@ -1446,13 +1446,14 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
                 onChange={e => {
                   const val = e.target.value as TipoPartido;
                   setFormTipo(val);
-                  if (val !== 'Liga') setFormJornada('');
+                  if (val !== 'Liga' && val !== 'Fase Previa Liga') setFormJornada('');
                 }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
               >
                 <option value="Liga">Liga</option>
-                <option value="Amistoso">Amistoso</option>
-                <option value="Torneo">Torneo</option>
+                  <option value="Fase Previa Liga">Fase Previa Liga</option>
+                  <option value="Amistoso">Amistoso</option>
+                  <option value="Torneo">Torneo</option>
               </select>
             </div>
 

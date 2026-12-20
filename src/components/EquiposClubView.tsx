@@ -5,14 +5,8 @@ import { Modal } from './Modal';
 import { TeamShield } from './TeamShield';
 import { FraseDelDiaCard } from './FraseDelDiaCard';
 import { WhatsAppIcon } from './WhatsAppIcon';
-import { computeStandings, TeamStanding } from '../utils/standings';
-import { openStandingsPopup, openFfcvStandingsPopup } from '../utils/standingsPopup';
-import {
-  fetchFfcvClasificacionLinkCached,
-  fetchFfcvClasificacionGrupoCached,
-  fetchFfcvClasificacionEquipoCached,
-  ffcvParamsDeEquipo
-} from '../utils/ffcvClasificacion';
+import { TeamSeasonResultsCard } from './TeamSeasonResultsCard';
+import { URL_CLASIFICACION_OFICIAL } from '../utils/ffcvClasificacion';
 import { abrirPdf, pdfFechaCorta, pdfEstadoPartido, pdfEdad, PdfSeccion } from '../utils/pdfPrint';
 import { equiposDelEntrenador } from '../utils/equipos';
 
@@ -111,7 +105,6 @@ import {
   Clock,
   Timer,
   Trophy,
-  BarChart3,
   ChevronRight,
   ChevronLeft,
   Play,
@@ -233,32 +226,6 @@ export const EquiposClubView: React.FC = () => {
   const [histAsistencias, setHistAsistencias] = useState(0);
   const [histAmarillas, setHistAmarillas] = useState(0);
   const [histRojas, setHistRojas] = useState(0);
-
-  /** Resumen de partidos de la temporada del equipo abierto (J/G/E/P) */
-  const teamSeasonRow = useMemo<TeamStanding | null>(() => {
-    if (!selectedEquipoForSquad) return null;
-    const nombre = selectedEquipoForSquad.nombre.trim().toLowerCase();
-    for (const { rows } of computeStandings(partidos)) {
-      const hit = rows.find(r => r.equipo.trim().toLowerCase() === nombre);
-      if (hit) return hit;
-    }
-    return null;
-  }, [partidos, selectedEquipoForSquad]);
-
-  /**
-   * Puntos de liga del equipo abierto: solo los partidos tipo 'Liga' suman.
-   * Los amistosos y torneos no puntúan → si no hay partidos de liga, no procede.
-   */
-  const teamLigaPts = useMemo<number | null>(() => {
-    if (!selectedEquipoForSquad) return null;
-    const nombre = selectedEquipoForSquad.nombre.trim().toLowerCase();
-    const liga = partidos.filter(p => (p.tipo ?? 'Liga') === 'Liga');
-    for (const { rows } of computeStandings(liga)) {
-      const hit = rows.find(r => r.equipo.trim().toLowerCase() === nombre);
-      if (hit) return hit.puntos;
-    }
-    return null;
-  }, [partidos, selectedEquipoForSquad]);
 
   const squadPlayers = useMemo(
     () => selectedEquipoForSquad
@@ -392,7 +359,6 @@ export const EquiposClubView: React.FC = () => {
   const [eqGrupo, setEqGrupo] = useState('');
   const [eqLinkClasificacion, setEqLinkClasificacion] = useState('');
   const [eqWhatsapp, setEqWhatsapp] = useState('');
-  const [isFetchingClasif, setIsFetchingClasif] = useState(false);
 
   // Estados formulario Entrenador
   const [entNombre, setEntNombre] = useState('');
@@ -520,60 +486,6 @@ export const EquiposClubView: React.FC = () => {
       equipo: entEquipo.trim() || undefined
     });
     setModalType(null);
-  };
-
-  const openOwnStandingsPopup = (equipo: Equipo) => {
-    openStandingsPopup(
-      computeStandings(partidos),
-      new Set(equipos.map(e => e.nombre.toLowerCase().trim())),
-      {
-        categoria: equipo.categoria,
-        equipo: equipo.nombre,
-        clubName: clubConfig?.nombre,
-        temporada: clubConfig?.temporada || equipo.temporada
-      }
-    );
-  };
-
-  const handleOpenClasificacion = async () => {
-    const equipo = selectedEquipoForSquad;
-    if (!equipo) return;
-    const origen = ffcvParamsDeEquipo(equipo);
-    if (!origen) {
-      openOwnStandingsPopup(equipo);
-      return;
-    }
-    setIsFetchingClasif(true);
-    try {
-      const data =
-        origen.tipo === 'link'
-          ? await fetchFfcvClasificacionLinkCached(origen.url)
-          : origen.tipo === 'equipo'
-            ? await fetchFfcvClasificacionEquipoCached(origen.codigoEquipo)
-            : await fetchFfcvClasificacionGrupoCached(origen.params);
-      const j = data.jornada.trim();
-      openFfcvStandingsPopup({
-        title: [data.competicion, data.grupo].filter(Boolean).join(' · ') || 'Clasificación oficial',
-        subtitle: [
-          j ? (/jornada/i.test(j) ? j : `Jornada ${j}`) : '',
-          data.fecha.trim(),
-          equipo.nombre
-        ]
-          .filter(Boolean)
-          .join(' · '),
-        rows: data.rows,
-        highlightNames: [clubConfig?.nombre, ...equipos.map(e => e.nombre)].filter(
-          (n): n is string => Boolean(n && n.trim())
-        ),
-        clubName: clubConfig?.nombre,
-        temporada: clubConfig?.temporada || equipo.temporada,
-        updatedAt: data.updatedAt
-      });
-    } catch {
-      openOwnStandingsPopup(equipo);
-    } finally {
-      setIsFetchingClasif(false);
-    }
   };
 
   return (
@@ -1450,74 +1362,22 @@ export const EquiposClubView: React.FC = () => {
                   {selectedEquipoForSquad.grupo}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={handleOpenClasificacion}
-                disabled={isFetchingClasif}
-                className="px-2.5 py-1 bg-gray-900 text-white border border-gray-800 rounded-lg text-xs font-bold hover:bg-black transition-colors inline-flex items-center gap-1 disabled:opacity-60"
+              <a
+                href={URL_CLASIFICACION_OFICIAL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-1 bg-orange-50 text-orange-700 border border-orange-200 rounded-lg text-xs font-bold hover:bg-orange-100 transition-colors inline-flex items-center gap-1"
               >
-                <ExternalLink className="w-3 h-3 text-orange-400" />
-                {isFetchingClasif ? 'Extrayendo…' : 'Clasificación'}
-              </button>
-              {selectedEquipoForSquad.linkClasificacion && (
-                <a
-                  href={selectedEquipoForSquad.linkClasificacion}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 bg-orange-50 text-orange-700 border border-orange-200 rounded-lg text-xs font-bold hover:bg-orange-100 transition-colors inline-flex items-center gap-1"
-                >
-                  <ExternalLink className="w-3 h-3" />
-                  Web de la liga
-                </a>
-              )}
+                <ExternalLink className="w-3 h-3" />
+                Consultar clasificación (FFCV)
+              </a>
             </div>
-            {/* 1º: datos de partidos de esta temporada */}
-            <div className="bg-gradient-to-r from-gray-950 via-gray-900 to-black text-white rounded-2xl p-4 sm:p-5 border border-gray-800 shadow-lg min-w-0">
-              <div className="flex items-center gap-2 mb-3">
-                <BarChart3 className="w-4 h-4 text-orange-400 shrink-0" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-orange-300">
-                  Partidos de esta temporada
-                </h4>
-                <span className="text-[10px] text-gray-400 ml-auto shrink-0">
-                  {clubConfig.temporada || selectedEquipoForSquad.temporada || '2025/2026'}
-                </span>
-              </div>
-              <div className="grid grid-cols-4 gap-2 sm:gap-3">
-                {[
-                  { label: 'Jugados', value: teamSeasonRow?.jugados ?? 0, accent: 'text-white' },
-                  { label: 'Ganados', value: teamSeasonRow?.ganados ?? 0, accent: 'text-emerald-400' },
-                  { label: 'Empatados', value: teamSeasonRow?.empatados ?? 0, accent: 'text-amber-400' },
-                  { label: 'Perdidos', value: teamSeasonRow?.perdidos ?? 0, accent: 'text-red-400' }
-                ].map(cell => (
-                  <div
-                    key={cell.label}
-                    className="bg-white/5 border border-white/10 rounded-xl px-2 py-3 text-center min-w-0"
-                  >
-                    <div className={`text-xl sm:text-2xl font-black font-athletic tabular-nums ${cell.accent}`}>
-                      {cell.value}
-                    </div>
-                    <div className="text-[10px] font-semibold uppercase tracking-wide text-gray-400 mt-0.5">
-                      {cell.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t border-white/10 text-[11px] text-gray-300">
-                <span>GF <strong className="text-white">{teamSeasonRow?.gf ?? 0}</strong></span>
-                <span>GC <strong className="text-white">{teamSeasonRow?.gc ?? 0}</strong></span>
-                <span>DG <strong className="text-white">
-                  {(teamSeasonRow?.dif ?? 0) > 0 ? '+' : ''}{teamSeasonRow?.dif ?? 0}
-                </strong></span>
-                {teamLigaPts !== null && (
-                  <span title="Solo partidos de Liga: los amistosos y torneos no puntúan">
-                    Pts <strong className="text-orange-400">{teamLigaPts}</strong>
-                  </span>
-                )}
-                {!teamSeasonRow && (
-                  <span className="text-gray-500 italic">Sin partidos finalizados aún</span>
-                )}
-              </div>
-            </div>
+            {/* 1º: datos de partidos de esta temporada (mismo cuadro que el menú principal) */}
+            <TeamSeasonResultsCard
+              partidos={partidos}
+              equipo={selectedEquipoForSquad.nombre}
+              temporada={clubConfig.temporada || selectedEquipoForSquad.temporada}
+            />
 
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">

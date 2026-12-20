@@ -1,4 +1,11 @@
 /**
+ * Enlace directo a la clasificación oficial mientras el scraper está desactivado.
+ * Se usa en el menú principal y en la plantilla de cada equipo.
+ */
+export const URL_CLASIFICACION_OFICIAL =
+  'https://ffcv.es/competiciones/index.php?view=partidos&cod_temporada=22&cod_competicion=905432240&cod_grupo=905432250&cod_jornada=9#partidos';
+
+/**
  * Extracción de la clasificación oficial FFCV vía proxy serverless
  * (/api/clasificacion), que devuelve filas normalizadas.
  *

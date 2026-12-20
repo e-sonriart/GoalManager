@@ -6,8 +6,8 @@ import { FraseDelDiaModal } from './FraseDelDiaModal';
 import { RespuestaVoyControl } from './RespuestaVoyControl';
 import { resolveVisitorShield } from '../utils/shieldPresets';
 import { isPartidoSuspendido } from '../utils/partidoEstado';
-import { fetchResumenClasificaciones } from '../utils/ffcvClasificacion';
-import { openResumenClasificacionesPopup } from '../utils/standingsPopup';
+import { URL_CLASIFICACION_OFICIAL } from '../utils/ffcvClasificacion';
+import { TeamSeasonResultsCard } from './TeamSeasonResultsCard';
 import {
   Calendar,
   Trophy,
@@ -92,7 +92,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     equiposControlables
   } = useClub();
 
-  const [isFetchingClasif, setIsFetchingClasif] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [equipoRsvp, setEquipoRsvp] = useState('');
@@ -100,24 +99,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
   const [isFraseOpen, setIsFraseOpen] = useState(false);
 
   const canManagePartidos = can('manage:partidos');
-
-  const handleVerClasificaciones = async () => {
-    setIsFetchingClasif(true);
-    try {
-      const eqsClasif = equipoFiltro ? equipos.filter(e => (e.nombre || '').trim().toLowerCase() === equipoFiltro.trim().toLowerCase()) : equipos;
-      const sections = await fetchResumenClasificaciones(eqsClasif, categorias);
-      openResumenClasificacionesPopup({
-        sections,
-        highlightNames: [clubConfig?.nombre, ...eqsClasif.map(e => e.nombre)].filter(
-          (n): n is string => Boolean(n && n.trim())
-        ),
-        clubName: clubConfig?.nombre,
-        temporada: clubConfig?.temporada
-      });
-    } finally {
-      setIsFetchingClasif(false);
-    }
-  };
 
   // Juego colectivo (asistencias y partidos) del equipo asignado; selector si hay varios
   const misEquipos = useMemo(() => {
@@ -133,6 +114,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
     if (asignados.length) return asignados;
     return ['Todos', ...equipos.map(e => e.nombre)];
   }, [equipoFiltro, equiposControlables, currentUser?.equipo, equipos]);
+
+  // Equipos disponibles para el cuadro de resultados del menú principal
+  const resultadosEquipos = useMemo(() => {
+    if (equipoFiltro) return [equipoFiltro];
+    if (equiposControlables.length) return equiposControlables.filter(Boolean);
+    const asignados = (currentUser?.equipo || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (asignados.length) return asignados;
+    return equipos.map(e => e.nombre).filter(Boolean);
+  }, [equipoFiltro, equiposControlables, currentUser?.equipo, equipos]);
+
+  const [resultadosEquipo, setResultadosEquipo] = useState('');
+
+  useEffect(() => {
+    if (!resultadosEquipo || !resultadosEquipos.includes(resultadosEquipo)) {
+      setResultadosEquipo(resultadosEquipos[0] || '');
+    }
+  }, [resultadosEquipos, resultadosEquipo]);
 
   const [statsTeam, setStatsTeam] = useState('');
   // En categorías de niños se destaca el juego colectivo: asistencias y participación,
@@ -475,6 +476,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+
+      {/* Resultados de la temporada: el mismo cuadro de la plantilla, calculado con partidos locales */}
+      <TeamSeasonResultsCard
+        partidos={partidos}
+        equipo={resultadosEquipo}
+        equipos={resultadosEquipos}
+        onEquipoChange={setResultadosEquipo}
+        temporada={clubConfig?.temporada}
+      />
 
       {/* Frase del día (activada por el entrenador/admin) bajo el cuadro del club */}
       <FraseDelDiaCard equipos={fraseEquipos} />
@@ -1062,10 +1072,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <button
-          onClick={handleVerClasificaciones}
-          disabled={isFetchingClasif}
-          className="group text-left bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-150 shadow-xs hover:border-orange-300 hover:shadow-md transition-all flex flex-col sm:flex-row items-center sm:items-start gap-2.5 sm:gap-4 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+        <a
+          href={URL_CLASIFICACION_OFICIAL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group text-left bg-white p-3.5 sm:p-5 rounded-2xl border border-gray-150 shadow-xs hover:border-orange-300 hover:shadow-md transition-all flex flex-col sm:flex-row items-center sm:items-start gap-2.5 sm:gap-4"
         >
           <div className="p-2 sm:p-3.5 rounded-xl sm:rounded-2xl bg-orange-100 text-orange-600 shrink-0">
             <Trophy className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -1073,14 +1084,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
           <div className="text-center sm:text-left min-w-0 flex-1">
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 truncate">Estado de los Equipos</p>
             <h3 className="text-xl sm:text-2xl font-black text-gray-900 font-athletic">
-              {isFetchingClasif ? 'Extrayendo…' : 'Ver Clasificación'}
+              Consultar Clasificación
             </h3>
             <p className="hidden sm:block text-[11px] text-gray-400">
-              Por categoría: tu equipo con el anterior y el posterior
+              Se abre la web oficial de la FFCV (extracción desactivada)
             </p>
           </div>
           <ChevronRight className="hidden sm:block w-5 h-5 text-gray-300 group-hover:text-orange-500 transition-colors shrink-0 self-center" />
-        </button>
+        </a>
       </div>
 
       {/* Main Grid: Ranking de Jugadores + Upcoming Matches */}

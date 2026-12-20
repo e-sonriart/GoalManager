@@ -356,11 +356,12 @@ export const ConvocatoriasView: React.FC<ConvocatoriasViewProps> = ({ initialPar
         : '';
     const horaTxt = selectedPartido.hora || horaDeFecha;
 
-    // Liga/Torneo: con jornada; Amistoso: sin jornada
+    // Liga/Fase Previa/Torneo: con jornada; Amistoso: sin jornada
     const esAmistoso = selectedPartido.tipo === 'Amistoso';
+    const tipoLabel = selectedPartido.tipo || 'Liga';
     const competicion = [
       selectedPartido.categoria,
-      selectedPartido.tipo,
+      tipoLabel,
       !esAmistoso && selectedPartido.jornada ? `Jornada ${selectedPartido.jornada}` : ''
     ]
       .filter(Boolean)

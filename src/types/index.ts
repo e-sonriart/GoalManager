@@ -160,7 +160,7 @@ export interface Entrenador {
 }
 
 export type CondicionPartido = 'casa' | 'fuera';
-export type TipoPartido = 'Liga' | 'Amistoso' | 'Torneo';
+export type TipoPartido = 'Liga' | 'Fase Previa Liga' | 'Amistoso' | 'Torneo';
 
 export interface Partido {
   id: string;

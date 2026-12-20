@@ -257,7 +257,7 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
       categoria: formCategoria || (categorias[0]?.nombre ?? 'Senior'),
       campo: formCampo.trim() || undefined,
       tipo: formTipo,
-      jornada: formTipo === 'Liga' ? (formJornada !== '' ? formJornada : undefined) : undefined,
+      jornada: (formTipo === 'Liga' || formTipo === 'Fase Previa Liga') ? (formJornada !== '' ? formJornada : undefined) : undefined,
       horaConvocatoria: formHoraConvocatoria.trim() || undefined
     });
 
@@ -271,7 +271,7 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
         cuerpo: `${formFecha.replace('T', ' ').slice(0, 16)}${
           formCampo.trim() ? ` · ${formCampo.trim()}` : ''
         }${
-          formTipo === 'Liga' && formJornada !== '' ? ` · Jornada ${formJornada}` : ''
+          (formTipo === 'Liga' || formTipo === 'Fase Previa Liga') && formJornada !== '' ? ` · Jornada ${formJornada}` : ''
         }`,
         url: '/?tab=partidos'
       });
@@ -531,7 +531,7 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
 
             <span className="px-2 py-0.5 rounded-full font-semibold bg-gray-100 text-gray-700 text-[10px] shrink-0">
               {partido.tipo || 'Liga'}
-              {(!partido.tipo || partido.tipo === 'Liga') && partido.jornada && ` - J.${partido.jornada}`}
+              {(!partido.tipo || partido.tipo === 'Liga' || partido.tipo === 'Fase Previa Liga') && partido.jornada && ` - J.${partido.jornada}`}
             </span>
 
             {/* Indicador de condición: Casa o Fuera */}
@@ -1098,7 +1098,7 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
           isOpen={true}
           onClose={() => setPartidoFicha(null)}
           title={`${partidoFicha.local} vs ${partidoFicha.visitante}`}
-          subtitle={`${partidoFicha.categoria}${partidoFicha.tipo ? ` · ${partidoFicha.tipo}${(!partidoFicha.tipo || partidoFicha.tipo === 'Liga') && partidoFicha.jornada ? ` J.${partidoFicha.jornada}` : ''}` : ''}`}
+          subtitle={`${partidoFicha.categoria}${partidoFicha.tipo ? ` · ${partidoFicha.tipo}${(!partidoFicha.tipo || partidoFicha.tipo === 'Liga' || partidoFicha.tipo === 'Fase Previa Liga') && partidoFicha.jornada ? ` J.${partidoFicha.jornada}` : ''}` : ''}`}
           maxWidth="max-w-lg"
         >
           <div className="bg-gray-950 text-white rounded-3xl p-5 sm:p-7 border border-gray-800 shadow-inner space-y-5">
@@ -1456,7 +1456,7 @@ export const PartidosView: React.FC<PartidosViewProps> = ({
               </select>
             </div>
 
-            {formTipo === 'Liga' ? (
+            {(formTipo === 'Liga' || formTipo === 'Fase Previa Liga') ? (
               <div>
                 <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
                   Jornada *

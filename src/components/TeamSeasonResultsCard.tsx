@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { Partido } from '../types';
-import { getTeamSeasonResumen } from '../utils/teamSeasonResumen';
+import { FILTROS_TIPO_PARTIDO, FiltroTipoPartido, getTeamSeasonResumen } from '../utils/teamSeasonResumen';
 
 interface TeamSeasonResultsCardProps {
   partidos: Partido[];
@@ -29,9 +29,11 @@ export const TeamSeasonResultsCard: React.FC<TeamSeasonResultsCardProps> = ({
   titulo = 'Partidos de esta temporada',
   className = ''
 }) => {
-  const { row, ligaPts } = useMemo(
-    () => getTeamSeasonResumen(partidos, equipo),
-    [partidos, equipo]
+  const [tipo, setTipo] = useState<FiltroTipoPartido>('Liga');
+
+  const { row } = useMemo(
+    () => getTeamSeasonResumen(partidos, equipo, tipo),
+    [partidos, equipo, tipo]
   );
 
   const conSelector = (equipos?.length || 0) > 1 && Boolean(onEquipoChange);
@@ -60,6 +62,25 @@ export const TeamSeasonResultsCard: React.FC<TeamSeasonResultsCardProps> = ({
           )}
           <span className="text-[10px] text-gray-400">{temporada || '2025/2026'}</span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Calcular:</span>
+        <select
+          aria-label="Tipo de partidos para el resumen"
+          value={tipo}
+          onChange={e => setTipo(e.target.value as FiltroTipoPartido)}
+          className="px-2 py-1 bg-white/10 border border-white/20 rounded-lg text-[11px] font-semibold text-white focus:ring-2 focus:ring-orange-500 focus:outline-none"
+        >
+          {FILTROS_TIPO_PARTIDO.map(op => (
+            <option key={op} value={op} className="text-gray-900">
+              {op === 'Total' ? 'Total (todos)' : op}
+            </option>
+          ))}
+        </select>
+        <span className="text-[10px] text-gray-500">
+          {tipo === 'Liga' ? 'Solo partidos de Liga (por defecto)' : tipo === 'Total' ? 'Todos los tipos de partido' : `Solo ${tipo.toLowerCase()}`}
+        </span>
       </div>
 
       <div className="grid grid-cols-4 gap-2 sm:gap-3">
@@ -91,13 +112,13 @@ export const TeamSeasonResultsCard: React.FC<TeamSeasonResultsCardProps> = ({
             {(row?.dif ?? 0) > 0 ? '+' : ''}{row?.dif ?? 0}
           </strong>
         </span>
-        {ligaPts !== null && (
-          <span title="Solo partidos de Liga: los amistosos y torneos no puntúan">
-            Pts <strong className="text-orange-400">{ligaPts}</strong>
+        {row && (
+          <span title={tipo === 'Liga' ? 'Puntos de Liga' : `Puntos (${tipo})`}>
+            Pts <strong className="text-orange-400">{row.puntos}</strong>
           </span>
         )}
         {!row && (
-          <span className="text-gray-500 italic">Sin partidos finalizados aún</span>
+          <span className="text-gray-500 italic">Sin partidos finalizados para este filtro</span>
         )}
       </div>
     </div>

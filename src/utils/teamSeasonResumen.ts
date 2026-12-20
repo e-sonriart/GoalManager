@@ -1,41 +1,43 @@
-import { Partido } from '../types';
+import { Partido, TipoPartido } from '../types';
 import { computeStandings, TeamStanding } from './standings';
 
+export type FiltroTipoPartido = 'Total' | TipoPartido;
+
+export const FILTROS_TIPO_PARTIDO: FiltroTipoPartido[] = [
+  'Liga',
+  'Fase Previa Liga',
+  'Torneo',
+  'Amistoso',
+  'Total'
+];
+
 export interface TeamSeasonResumen {
-  /** Fila de la clasificación local (todos los partidos finalizados). */
+  /** Fila calculada con los partidos finalizados del tipo seleccionado. */
   row: TeamStanding | null;
-  /** Puntos contando solo partidos de Liga; null si no hay ninguno. */
-  ligaPts: number | null;
 }
 
 /**
  * Resumen de partidos de la temporada de un equipo, calculado siempre con los
  * datos de la app (nunca con la web oficial de la FFCV).
- * Comparte la misma lógica que usaba la ficha de equipo para que el cuadro del
- * menú principal y el de la plantilla muestren exactamente las mismas cifras.
+ * Por defecto muestra solo Liga; se puede filtrar por tipo o ver el total.
  */
-export function getTeamSeasonResumen(partidos: Partido[], nombre: string): TeamSeasonResumen {
+export function getTeamSeasonResumen(
+  partidos: Partido[],
+  nombre: string,
+  tipo: FiltroTipoPartido = 'Liga'
+): TeamSeasonResumen {
   const clave = (nombre || '').trim().toLowerCase();
-  if (!clave) return { row: null, ligaPts: null };
+  if (!clave) return { row: null };
 
-  let row: TeamStanding | null = null;
-  for (const { rows } of computeStandings(partidos)) {
+  const filtrados =
+    tipo === 'Total'
+      ? partidos
+      : partidos.filter(p => (p.tipo ?? 'Liga') === tipo);
+
+  for (const { rows } of computeStandings(filtrados)) {
     const hit = rows.find(r => r.equipo.trim().toLowerCase() === clave);
-    if (hit) {
-      row = hit;
-      break;
-    }
+    if (hit) return { row: hit };
   }
 
-  let ligaPts: number | null = null;
-  const liga = partidos.filter(p => (p.tipo ?? 'Liga') === 'Liga');
-  for (const { rows } of computeStandings(liga)) {
-    const hit = rows.find(r => r.equipo.trim().toLowerCase() === clave);
-    if (hit) {
-      ligaPts = hit.puntos;
-      break;
-    }
-  }
-
-  return { row, ligaPts };
+  return { row: null };
 }

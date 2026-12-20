@@ -326,7 +326,7 @@ export const AdminPanel: React.FC = () => {
         categoria: sf.categoria || categorias[0]?.nombre || 'Senior',
         campo: sf.campo.trim() || undefined,
         tipo: (sf.tipo || 'Liga') as Partido['tipo'],
-        jornada: sf.tipo === 'Liga' && sf.jornada.trim() !== '' ? sf.jornada.trim() : undefined,
+        jornada: (sf.tipo === 'Liga' || sf.tipo === 'Fase Previa Liga') && sf.jornada.trim() !== '' ? sf.jornada.trim() : undefined,
         golesLocal: sf.golesLocal.trim() !== '' ? sf.golesLocal.trim() : undefined,
         golesVisitante: sf.golesVisitante.trim() !== '' ? sf.golesVisitante.trim() : undefined,
         finalizado: sf.finalizado === '1',
@@ -342,7 +342,7 @@ export const AdminPanel: React.FC = () => {
           cuerpo: `${sf.fecha.replace('T', ' ').slice(0, 16)}${
             sf.campo.trim() ? ` · ${sf.campo.trim()}` : ''
           }${
-            (sf.tipo || 'Liga') === 'Liga' && sf.jornada.trim() !== '' ? ` · Jornada ${sf.jornada.trim()}` : ''
+            ((sf.tipo || 'Liga') === 'Liga' || (sf.tipo || 'Liga') === 'Fase Previa Liga') && sf.jornada.trim() !== '' ? ` · Jornada ${sf.jornada.trim()}` : ''
           }`,
           url: '/?tab=partidos'
         });
@@ -1633,7 +1633,7 @@ export const AdminPanel: React.FC = () => {
                           <td className="py-3 px-4">
                             <span className="px-2 py-0.5 bg-gray-100 text-gray-700 font-medium rounded text-[11px]">
                               {partido.tipo || 'Liga'}
-                              {(!partido.tipo || partido.tipo === 'Liga') && partido.jornada && ` - J.${partido.jornada}`}
+                              {(!partido.tipo || partido.tipo === 'Liga' || partido.tipo === 'Fase Previa Liga') && partido.jornada && ` - J.${partido.jornada}`}
                             </span>
                           </td>
                           <td className="py-3 px-4">
@@ -2746,6 +2746,7 @@ export const AdminPanel: React.FC = () => {
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none"
                   >
                     <option value="Liga">Liga</option>
+                    <option value="Fase Previa Liga">Fase Previa Liga</option>
                     <option value="Amistoso">Amistoso</option>
                     <option value="Torneo">Torneo</option>
                   </select>

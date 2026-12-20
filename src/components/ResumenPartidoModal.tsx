@@ -92,8 +92,8 @@ export const ResumenPartidoModal: React.FC<ResumenPartidoModalProps> = ({
   const equipoClub = equipos.find(e => e.nombre === clubTeam);
   const tipoPartido = partido.tipo || 'Liga';
   const competicion =
-    tipoPartido === 'Liga'
-      ? [equipoClub?.division, equipoClub?.grupo].filter(Boolean).join(' · ') || 'Liga'
+    (tipoPartido === 'Liga' || tipoPartido === 'Fase Previa Liga')
+      ? [equipoClub?.division, equipoClub?.grupo].filter(Boolean).join(' · ') || tipoPartido
       : tipoPartido;
 
   const generarImagen = async () => {
